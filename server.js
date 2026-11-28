@@ -86,7 +86,8 @@ function broadcast(r, obj, except) { for (const c of r.members.values()) if (c !
 function roomInfo(r) { broadcast(r, { t: 'room', members: members(r), host: 0 }); }
 
 /* ---------- random-player matchmaking: one queue per game ---------- */
-const queues = { ludo: [], sl: [], cb: [], jt: [], dh: [], tp: [], kt: [], mr: [] };
+const queues = { ludo: [], sl: [], cb: [], jt: [], dh: [], tp: [], kt: [], mr: [], chess: [], pool: [], carrom: [] };
+const PAIR = { chess: 1, pool: 1, carrom: 1 }; // two-player board games match as soon as two people are waiting
 function unqueue(c) { for (const g in queues) queues[g] = queues[g].filter(e => e.c !== c); }
 function qInfo(g) { queues[g].forEach(e => e.c.send({ t: 'queued', n: queues[g].length })); }
 function matchGame(g, list) {
@@ -100,7 +101,8 @@ function matchGame(g, list) {
 setInterval(() => {
   for (const g in queues) {
     const q = queues[g] = queues[g].filter(e => e.c.alive);
-    if (q.length >= 4) matchGame(g, q.slice(0, 4));
+    if (PAIR[g]) { if (q.length >= 2) matchGame(g, q.slice(0, 2)); }
+    else if (q.length >= 4) matchGame(g, q.slice(0, 4));
     else if (q.length >= 2 && Date.now() - q[0].t >= 8000) matchGame(g, q.slice());
   }
 }, 1000);
@@ -135,7 +137,8 @@ function handle(c, m) {
       leave(c);
       const g = queues[m.game] ? m.game : 'ludo';
       queues[g].push({ c, t: Date.now() }); qInfo(g);
-      if (queues[g].length >= 4) matchGame(g, queues[g].slice(0, 4));
+      if (PAIR[g]) { if (queues[g].length >= 2) matchGame(g, queues[g].slice(0, 2)); }
+      else if (queues[g].length >= 4) matchGame(g, queues[g].slice(0, 4));
       break;
     }
     case 'unqueue': unqueue(c); break;
