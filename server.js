@@ -120,16 +120,18 @@ function handle(c, m) {
   switch (m.t) {
     case 'create': {
       leave(c);
-      const code = newCode(), r = { code, members: new Map(), nextId: 1, locked: false };
+      const code = newCode(), r = { code, members: new Map(), nextId: 1, locked: false, max: m.game === 'cb' ? 4 : MAX_MEMBERS };
       c.room = r; c.id = 0; r.members.set(0, c); rooms.set(code, r);
       c.send({ t: 'created', code, id: 0 }); roomInfo(r); break;
     }
     case 'join': {
       leave(c);
+      const now = Date.now(); c.fails = (c.fails || []).filter(t => now - t < 60000);
+      if (c.fails.length >= 8) return c.send({ t: 'err', m: 'Too many wrong codes. Wait a minute and try again.' });
       const code = String(m.code || '').toUpperCase().trim(), r = rooms.get(code);
-      if (!r) return c.send({ t: 'err', m: 'Room not found. Check the code.' });
+      if (!r) { c.fails.push(now); return c.send({ t: 'err', m: 'Room not found. Check the code.' }); }
       if (r.locked) return c.send({ t: 'err', m: 'That game has already started.' });
-      if (r.members.size >= MAX_MEMBERS) return c.send({ t: 'err', m: 'Room is full.' });
+      if (r.members.size >= (r.max || MAX_MEMBERS)) return c.send({ t: 'err', m: 'Room is full.' });
       c.room = r; c.id = r.nextId++; r.members.set(c.id, c);
       c.send({ t: 'joined', code, id: c.id }); roomInfo(r); break;
     }

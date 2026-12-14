@@ -615,7 +615,9 @@ body.bn{padding-bottom:64px}
  <h1>Call Break</h1><div class="cbsub">♠ ♥ ♣ ♦ &nbsp;Spades are trump&nbsp; ♦ ♣ ♥ ♠</div>
  <div id="cbCards">
   <div class="cbc" id="cbPractice"><i>🤖</i><b>Practice</b><small>You vs 3 computers</small></div>
-  <div class="cbc" id="cbOnline"><i>🌐</i><b>Play Online</b><small>Random players or friends</small></div>
+  <div class="cbc" id="cbOnline"><i>🌐</i><b>Play Online</b><small>Quick match or friends</small></div>
+  <div class="cbc" id="cbCreate"><i>🔒</i><b>Create Private Room</b><small>Get a code for 3 friends</small></div>
+  <div class="cbc" id="cbJoin"><i>🔑</i><b>Join With Code</b><small>Enter a friend's room code</small></div>
   <div class="cbc" id="cbLocal"><i>📱</i><b>Play Locally</b><small>Pass the device around</small></div>
   <div class="cbc" id="cbHow"><i>📖</i><b>How to play</b><small>Rules &amp; scoring</small></div>
  </div>
@@ -876,7 +878,7 @@ const Dice={pat:[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]],rot:{1:[
   
   try{await sleep(T+60)}finally{an.cancel()}}};
 /* ===== Game state & rules ===== */
-let G=null,RUN=0;const R={start:6,coins:4,cont:0,diff:'Hard',dice:'Fling',speed:7,sixExtra:1,sixOut:0,stars:1,ones3cut:1,ones3skip:0,six3:1,extraCut:1,extraHome:1,cutHome:0,mustCut:0,out1:0,barrier:0},S={theme:'classic',n:4,mode:'cpu',cpu:[false,true,true,true]},SEATS={2:[0,2],3:[0,1,2],4:[0,1,2,3]},OPT={fast:false};
+let G=null,RUN=0;const R={start:6,coins:4,cont:0,diff:'Hard',dice:'Fling',speed:7,sixExtra:1,oneExtra:0,sixOut:0,stars:1,ones3cut:1,ones3skip:0,six3:1,extraCut:1,extraHome:1,cutHome:0,mustCut:0,out1:0,barrier:0},S={theme:'classic',n:4,mode:'cpu',cpu:[false,true,true,true]},SEATS={2:[0,2],3:[0,1,2],4:[0,1,2,3]},OPT={fast:false};
 const sleepRaw=ms=>new Promise(r=>setTimeout(r,ms));
 async function sleep(ms){const r=RUN;await sleepRaw(ms);while(G&&G.paused&&r===RUN)await sleepRaw(100);if(r!==RUN)throw 0}
 const step=()=>Math.max(50,270-G.R.speed*24),tk=(c,k)=>document.getElementById('t'+c+k),msg=t=>$('#msg').textContent=t;
@@ -922,7 +924,7 @@ async function doMove(k,d){const c=G.turn,P=G.p[c],old=P.t[k];G.busy=true;G.wait
  if(cap){P.cut=true;Snd.b(150,.3,'sawtooth',.1);draw();await sleep(480)}
  if(n===56){const[x,y]=xy(c,56,k);burst(x,y,COL[c],22);Snd.b(880,.25,'triangle')}
  if(P.t.every(q=>q===56))return win(c);
- if(P.c6>=3)P.c6=0;endTurn((d===6&&G.R.sixExtra)||(cap&&G.R.extraCut)||(n===56&&G.R.extraHome))}
+ if(P.c6>=3)P.c6=0;endTurn((d===6&&G.R.sixExtra)||(d===1&&G.R.oneExtra)||(cap&&G.R.extraCut)||(n===56&&G.R.extraHome))}
 function endTurn(extra){if(!extra){G.p[G.turn].c6=0;const i=G.on.indexOf(G.turn);G.turn=G.on[(i+1)%G.on.length]}G.wait='roll';G.busy=false;G.sel=[];paint();schedule();if(extra&&!G.p[G.turn].cpu)msg(NET.on&&!mine()?`${NAME[G.turn]} rolls again`:`${NAME[G.turn]} — roll again!`)}
 function win(c){G.over=true;paint();const n=G.on.indexOf(c)+1,r=RUN;Snd.win(n);let i=0;const iv=setInterval(()=>{if(!G||!G.over||i++>16)return clearInterval(iv);burst(2+Math.random()*11,2+Math.random()*11,COL[Math.floor(Math.random()*4)],16)},250);
  setTimeout(()=>{if(r!==RUN)return;modal(`🏆 Congratulations<br><span style="color:${COL[c]};text-shadow:0 2px 0 #0006">Player ${n}${G.p[c].cpu?' (Computer)':''}</span>`,`${NAME[c]} wins the game! 🎉`,(NET.on?[['Leave',()=>{NET.leave();RUN++;G=null;Platform.show('ludoMenu')}]]:[['Play again',startGame],['Menu',()=>{RUN++;G=null;Platform.show('ludoMenu')}]]));
@@ -947,7 +949,7 @@ function paint(){if(!G)return;G.on.forEach(c=>G.p[c].t.forEach((_,k)=>tk(c,k).cl
 /* ===== UI ===== */
 function modal(t,s,btns){const m=$('#modal');m.innerHTML=`<div class="mc"><h2>${t}</h2><p>${s||''}</p></div>`;btns.forEach(([l,f,cls])=>{const b=document.createElement('button');b.className='btn '+(cls||'');b.textContent=l;b.onclick=()=>{m.classList.remove('on');f&&f()};m.firstChild.appendChild(b)});m.classList.add('on')}
 function pauseUI(){if(NET.on)return modal('Leave game?','You will leave the online match.',[['Leave',()=>{NET.leave();RUN++;G=null;Platform.show('ludoMenu')},'red'],['Stay']]);G.paused=true;modal('Paused','',[['Resume',()=>G.paused=false],['Restart',()=>modal('Restart game?','Current progress will be lost.',[['Restart',startGame,'red'],['Back',pauseUI]])],['Exit',()=>modal('Exit to menu?','Progress will be lost.',[['Exit',()=>{RUN++;G=null;Platform.show('ludoMenu')},'red'],['Back',pauseUI]])]])}
-const RULES=[['sixExtra','6 also gives another turn'],['sixOut','6 also brings a coin out'],['stars','Show safe cells (stars)'],['ones3cut','3 consecutive rolls of 1 cuts one own coin'],['ones3skip','Skip a turn on 3 consecutive rolls of 1'],['six3','3 consecutive rolls of 6 brings a coin out'],['extraCut','Gains another turn on cutting a coin'],['extraHome','Gains another turn on reaching home'],['cutHome','Must cut a coin to enter home lane'],['mustCut',"Must cut the coin if it's cuttable"],['out1','Must bring a coin out on 1'],['barrier','2 coins of same colour form a barrier']];
+const RULES=[['sixExtra','6 also gives another turn'],['oneExtra','1 also gives another turn'],['sixOut','6 also brings a coin out'],['stars','Show safe cells (stars)'],['ones3cut','3 consecutive rolls of 1 cuts one own coin'],['ones3skip','Skip a turn on 3 consecutive rolls of 1'],['six3','3 consecutive rolls of 6 brings a coin out'],['extraCut','Gains another turn on cutting a coin'],['extraHome','Gains another turn on reaching home'],['cutHome','Must cut a coin to enter home lane'],['mustCut',"Must cut the coin if it's cuttable"],['out1','Must bring a coin out on 1'],['barrier','2 coins of same colour form a barrier']];
 const lsvg=s=>`url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 const LT={
  classic:{name:'Classic',col:['#e5393f','#2fa84f','#f6c90e','#1f7ae0'],v:{}},
@@ -980,7 +982,7 @@ $('#sc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.d
 $('#sc').oninput=e=>{if(e.target.id==='spd')R.speed=+e.target.value};
 /* ===== Online play (needs server.js) ===== */
 /* ===== Edit ONCE after you host the server (only matters inside the phone app) ===== */
-const PUBLIC_URL='https://card-and-dice-server.onrender.com';
+const PUBLIC_URL='https://YOUR-SERVER-ADDRESS';
 const IS_APP=/^(capacitor|ionic):/.test(location.protocol)||(!!window.Capacitor&&location.hostname==='localhost');
 const CONFIGURED=!/YOUR-/.test(PUBLIC_URL);
 const AUTO=()=>IS_APP?CONFIGURED:/^https?:/.test(location.protocol);
@@ -995,16 +997,17 @@ const defSrv=()=>{try{if(IS_APP&&CONFIGURED)return PUBLIC_URL.replace(/^http/,'w
 function oStatus(t){const e=$('#ost');if(e)e.textContent=t||''}
 function renderOnline(){const L=$('#olobby');
  if(NET.searching&&!NET.on){const J=NET.joined||[];L.innerHTML=`<div class="ol"><div style="text-align:center;font-size:1.3rem"><b>${NET.starting?'Match found!':'Finding players…'}</b></div><div class="code" style="font-size:1.8rem">${NET.starting?'Starting…':Math.max(NET.qn||1,1+J.length)+' searching'}</div><div class="mb"><span>🙂 You</span><span>●</span></div>${J.map(n=>`<div class="mb jn"><span>${n[1]} ${n[0]}</span><span>joined ✓</span></div>`).join('')}<div id="ost"></div>${NET.starting?'':'<button class="btn red" data-a="cancel">Cancel</button>'}</div>`;return}
- if(!NET.on){L.innerHTML=`<div class="ol">${AUTO()?`<input id="srv" type="hidden" value="${defSrv()}">`:`<b>Server address</b><input id="srv" value="${defSrv()}" autocapitalize="off" autocorrect="off" spellcheck="false">`}
-  <button class="btn green" data-a="quick">🎲 Quick match · random players</button><b style="text-align:center">or play with friends</b><button class="btn red" data-a="create">Create room</button><b style="text-align:center">or enter a friend's code</b><input id="ocode" maxlength="4" placeholder="CODE" autocapitalize="characters">
-  <button class="btn" data-a="join">Join room</button><div id="ost"></div></div>`;return}
+ const CBG=NET.game==='cb';
+ if(!NET.on){L.innerHTML=`<div class="ol">${CBG?'<div style="text-align:center;font-size:1.25rem"><b>♠ Call Break online</b></div>':''}${AUTO()?`<input id="srv" type="hidden" value="${defSrv()}">`:`<b>Server address</b><input id="srv" value="${defSrv()}" autocapitalize="off" autocorrect="off" spellcheck="false">`}
+  <button class="btn green" data-a="quick">🎲 Quick match · random players</button><b style="text-align:center">or play with friends</b><button class="btn red" data-a="create">${CBG?'🔒 Create private room':'Create room'}</button><b style="text-align:center">or enter a friend's code</b><input id="ocode" maxlength="4" placeholder="CODE" autocapitalize="characters">
+  <button class="btn" data-a="join">${CBG?'Join with room code':'Join room'}</button><div id="ost"></div></div>`;return}
  const mem=[...NET.members].sort((a,b)=>a-b);
  L.innerHTML=`<div class="ol"><div style="text-align:center">${NET.host?NETGAMES[NET.game].name+' · ':''}Room code — share it with friends</div><div class="code">${NET.code}</div>
-  ${mem.map((id,i)=>`<div class="mb"><span>${id===0?'Host':'Player '+(i+1)}${id===NET.id?' (you)':''}</span><span>●</span></div>`).join('')}
+  ${(()=>{const fx=(NETGAMES[NET.game].counts||[2,3,4]);const cap=fx.length===1?fx[0]:0;let h=mem.map((id,i)=>`<div class="mb"><span>${id===0?'Host':'Player '+(i+1)}${id===NET.id?' (you)':''}</span><span>● joined</span></div>`).join('');if(cap){for(let i=mem.length;i<cap;i++)h+=`<div class="mb" style="opacity:.55"><span>Player ${i+1}</span><span>waiting…</span></div>`;h=`<div style="text-align:center;opacity:.9">${mem.length} / ${cap} players joined</div>`+h}return h})()}
   ${NET.host?`<div class="rw" style="border:0">Players<span class="row">${(NETGAMES[NET.game].counts||[2,3,4]).map(n=>`<button class="op${NET.n===n?' on':''}" data-a="n" data-n="${n}">${n}</button>`).join('')}</span></div>
   <small style="text-align:center;opacity:.8">Empty seats are played by the computer. Rules come from Settings.</small>
-  <button class="btn red" data-a="start"${mem.length<2?' disabled':''}>${mem.length<2?'Waiting for players…':'Start game'}</button>`:'<div style="text-align:center;opacity:.85">Waiting for the host to start…</div>'}
-  ${AUTO()?`<button class="btn" data-a="copy">Copy invite link</button>`:''}<button class="btn" data-a="leave">Leave room</button><div id="ost" style="color:#5ee6c8"></div></div>`}
+  <button class="btn red" data-a="start"${mem.length<2?' disabled':''}>${mem.length<2?'Waiting for players…':(NETGAMES[NET.game].counts||[2,3,4]).length===1&&mem.length<(NETGAMES[NET.game].counts[0])?'Start now ('+mem.length+' players + computer)':'All players ready — Start'}</button>`:'<div style="text-align:center;opacity:.85">Waiting for the host to start…</div>'}
+  <button class="btn" data-a="copycode">Copy code</button><button class="btn" data-a="share">Share</button>${AUTO()?`<button class="btn" data-a="copy">Copy invite link</button>`:''}<button class="btn" data-a="leave">${NET.host?'Cancel room':'Leave room'}</button><div id="ost" style="color:#5ee6c8"></div></div>`}
 function showOnline(){renderOnline();Platform.show('online')}
 async function oConnect(first){if(NET.busy)return;NET.busy=true;oStatus('Connecting…');const url=$('#srv').value.trim();try{localStorage.setItem('ludoSrv',url)}catch(e){}
  try{await new Promise((res,rej)=>{let ok=false;const ws=new WebSocket(url);NET.ws=ws;NET.left=false;
@@ -1048,7 +1051,7 @@ function hostStart(){const n=NET.n,seats=SEATS[n],mem=[...NET.members].sort((a,b
 function startOnline(cfg){NET.assign=cfg.assign;const sc=Object.keys(cfg.assign).find(c=>cfg.assign[c]===NET.id);NET.seat=sc===undefined?-1:+sc;NET.q=[];startGame(cfg);
  if(NET.seat<0)msg('You are watching this match')}
 $('#olobby').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
- if(a==='create')oConnect(()=>NET.raw({t:'create'}));
+ if(a==='create')oConnect(()=>NET.raw({t:'create',game:NET.game}));
  else if(a==='join'){const c=($('#ocode').value||'').trim();if(c.length<4)return oStatus('Enter the 4-letter code.');oConnect(()=>NET.raw({t:'join',code:c}))}
  else if(a==='quick')startQuick();
  else if(a==='cancel'){NET.leave();renderOnline()}
@@ -1056,13 +1059,15 @@ $('#olobby').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a
  else if(a==='n'){NET.n=+b.dataset.n;renderOnline()}
  else if(a==='start'){if(NET.members.length>=2)NETGAMES[NET.game].hostStart()}
  else if(a==='copy'){const u=BASE()+'/?room='+NET.code+'&g='+NET.game;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>oStatus('Invite link copied!')).catch(()=>oStatus(u))}
+ else if(a==='copycode'){(navigator.clipboard?navigator.clipboard.writeText(NET.code):Promise.reject()).then(()=>oStatus('Room code '+NET.code+' copied!')).catch(()=>oStatus('Room code: '+NET.code))}
+ else if(a==='share'){const u=(AUTO()?BASE()+'/?room='+NET.code+'&g='+NET.game:''),t='Join my '+NETGAMES[NET.game].name+' room on Card and Dice! Code: '+NET.code+(u?'  '+u:'');if(navigator.share)navigator.share({title:'Card and Dice',text:t}).catch(()=>{});else (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>oStatus('Invite copied!')).catch(()=>oStatus(t))}
  else if(a==='leave'){NET.leave();renderOnline()}};
 $('#oback').onclick=()=>{if(NET.on)NET.leave();Platform.show(NETGAMES[NET.game].menu)};
 /* every game plugs into the shared online lobby through this table: name, menu, active, reset, hostStart, msg, left */
 const NETGAMES={ludo:{name:'LUDO',menu:'ludoMenu',solo:(names,n)=>{const on=SEATS[n||4];startGame({n:n||4,cpu:[0,1,2,3].map(c=>c!==on[0]),R:R})},active:()=>!!G,reset:()=>{RUN++;G=null},hostStart,
   msg(d){if(d.k==='start')startOnline(d);else if(d.k==='roll'||d.k==='move'){NET.q.push(d);pump()}},
   left(id){if(G){const c=Object.keys(NET.assign).find(k=>NET.assign[k]===id);if(c!==undefined)cpuTakeOver(+c)}}},
- get sl(){return Object.assign(SL.net,{solo:(names,n)=>{const o=SL.api.O,b={n:o.n,cpu:o.cpu.slice()};o.n=n||2;o.cpu=[false,true,true,true];SL.api.start();o.n=b.n;o.cpu=b.cpu}})},get cb(){return Object.assign(CB.net,{solo:()=>CB.api.startPractice()})},get jt(){return GX.net('jt')},get dh(){return GX.net('dh')},get tp(){return GX.net('tp')},get kt(){return GX.net('kt')},get mr(){return GX.net('mr')}};
+ get sl(){return Object.assign(SL.net,{solo:(names,n)=>{const o=SL.api.O,b={n:o.n,cpu:o.cpu.slice()};o.n=n||2;o.cpu=[false,true,true,true];SL.api.start();o.n=b.n;o.cpu=b.cpu}})},get cb(){return Object.assign(CB.net,{counts:[4],solo:()=>CB.api.startPractice()})},get jt(){return GX.net('jt')},get dh(){return GX.net('dh')},get tp(){return GX.net('tp')},get kt(){return GX.net('kt')},get mr(){return GX.net('mr')}};
 
 /* BOARD GAMES */
 /* ===================== BOARD GAMES (Chess · Pool · Carrom) ===================== */
@@ -2202,7 +2207,11 @@ function hostStart(){const mem=[...NET.members].sort((a,b)=>a-b),assign={},cpu=[
  const cfg={g:'cb',k:'start',cpu,assign,strict:O.strict?1:0};NET.raw({t:'lock'});NET.send(cfg);startOnline(cfg)}
 function startOnline(cfg){NET.game='cb';NET.assign=cfg.assign;const sc=Object.keys(cfg.assign).find(c=>cfg.assign[c]===NET.id);NET.seat=sc===undefined?-1:+sc;newGame({mode:'online',cpu:cfg.cpu.slice(),strict:cfg.strict})}
 const net={name:'Call Break',menu:'cbMenu',active:()=>!!G,reset(){RUN++;G=null;closeDlg();hideCover();q('#cbPanel').classList.remove('on')},hostStart,
- msg(d){if(d.k==='start')startOnline(d);else if(G&&G.mode==='online'&&['deal','bid','play','next'].includes(d.k))G.aq.push(d)},
+ msg(d,from){if(d.k==='start'){if(from===0)startOnline(d);return}
+  if(!G||G.mode!=='online'||!['deal','bid','play','next'].includes(d.k))return;
+  if(d.k==='deal'||d.k==='next'){if(from!==0)return audit('deal/next from non-host')}
+  else{const s=+d.seat,own=NET.assign[s];if(!(s>=0&&s<=3)||!(from===own||(from===0&&G.cpu[s])))return audit('move from wrong sender')}
+  G.aq.push(d)},
  left(id){if(!G||G.mode!=='online')return;const c=Object.keys(NET.assign).find(k=>NET.assign[k]===id);if(c===undefined)return;G.cpu[+c]=true;G.names[+c]=NAMES[+c];if(ui())render()}};
 
 /* ---------------- UI: cards, table, animations ---------------- */
@@ -2325,6 +2334,8 @@ function histDlg(){const h=store.get('hist',[]),st=store.get('stats',null);
  cbDlg('Statistics & History',s+l,[['Close']],true)}
 q('#cbPractice').onclick=startPractice;
 q('#cbOnline').onclick=()=>{NET.game='cb';showOnline()};
+q('#cbCreate').onclick=()=>{NET.game='cb';showOnline();oConnect(()=>NET.raw({t:'create',game:'cb'}))};
+q('#cbJoin').onclick=()=>{NET.game='cb';showOnline();const e=$('#ocode');if(e)e.focus()};
 q('#cbLocal').onclick=()=>cbDlg('Play Locally','Pass the device between players. The remaining seats are played by the computer.',[['2 players',()=>startLocal(2)],['3 players',()=>startLocal(3)],['4 players',()=>startLocal(4)],['Back']]);
 q('#cbHow').onclick=()=>cbDlg('How to play',RULES,[['Close']],true);
 q('#cbHist').onclick=histDlg;q('#cbSetM').onclick=openPanel;q('#cbBack').onclick=()=>Platform.show('home');
@@ -2964,7 +2975,7 @@ if(typeof module!=='undefined')module.exports=GXE;
 /* ===== PASTE YOUR OWN ADMOB IDS HERE (after you upload the game to the stores) =====
    Leave a value as '' and Google's TEST id is used, so nothing real is shown while you develop. ===== */
 const MY_ADS={
- android:{app:'ca-app-pub-8995602198296513~9326444146',interstitial:'ca-app-pub-8995602198296513/5606690987',rewarded:'ca-app-pub-8995602198296513/7258236898',banner:'ca-app-pub-8995602198296513/4033307752'},
+ android:{app:'',interstitial:'',rewarded:'',banner:''},
  ios:{app:'',interstitial:'',rewarded:'',banner:''}
 };
 const TEST_ADS={
