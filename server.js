@@ -17,6 +17,12 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': STATIC[u], 'Cache-Control': 'public, max-age=3600' }); res.end(b);
     });
   }
+  if (u === '/privacy.html' || u === '/privacy') {
+    return fs.readFile(path.join(__dirname, 'privacy.html'), (e, b) => {
+      if (e) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); res.end(b);
+    });
+  }
   if (u === '/' || u === '/ludo.html' || u === '/Card-and-Dice.html' || u === '/index.html') {
     const file = ['Card-and-Dice.html', 'card-and-dice.html', 'index.html', 'ludo.html', 'LUDO.html'].map(f => path.join(__dirname, f)).find(f => fs.existsSync(f));
     fs.readFile(file || 'Card-and-Dice.html', (e, b) => {
